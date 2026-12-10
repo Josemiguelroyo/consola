@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pantallas de la consola</title>
+<meta name="claude:search" content="Mando para el iPhone que escribe los nombres en cuatro pantallas LCD de 16x2 por Bluetooth de baja energía. Cada pantalla se dibuja como un visor azul retroiluminado con dos líneas de 16 letras y botones Enviar y Borrar. Funciona como un terminal BLE para módulos HM-10 o BT05.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* VOICE: herramienta de trabajo, tranquila y directa, para usar de pie junto a la consola.
+   IDEA: el propio panel de la consola: visores 1602 azules montados en chapa oscura.
+   PICTURE: cada casilla es una pantalla LCD de 16x2 donde se escribe directamente.
+   COLOUR and TYPE: chapa grafito, azul LCD #1f4fd8 con letras claras, acento verde de "conectado"; Figtree + VT323.
+   LAYOUT: barra de conexión arriba, cuatro visores en columna (2x2 en pantalla ancha), acciones globales abajo. */
+:root{color-scheme:light dark;--bg:light-dark(#e9ebef,#111317);--panel:light-dark(#2a2e36,#1c1f25);--ink:light-dark(#14171c,#e8eaee);--soft:light-dark(#555c68,#9aa1ad);--lcd:#1f47c9;--lcdhi:#2c5cf0;--lcdtx:#e9f0ff;--ok:#18b26b;--warn:#f0a020;--bad:#e5484d;--btn:light-dark(#ffffff,#2a2e36)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:900px;margin:0 auto;padding:16px max(4vw,14px) 40px}
+h1{font-size:32px;line-height:1.05;margin:4px 0 14px;font-weight:800;text-wrap:balance}
+.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--panel);color:#e8eaee;border-radius:16px;padding:12px}
+.bar .st{flex:1 1 160px;display:flex;align-items:center;gap:10px;font-weight:700}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--bad);box-shadow:0 0 0 3px #0004;flex:none}
+.dot.on{background:var(--ok);box-shadow:0 0 10px var(--ok)}.dot.busy{background:var(--warn)}
+button{font:inherit;font-weight:700;min-height:48px;padding:0 18px;border-radius:12px;border:0;cursor:pointer;background:var(--btn);color:var(--ink);box-shadow:0 1px 0 #0003,inset 0 0 0 1px #0002}
+button:focus-visible,input:focus-visible{outline:3px solid #ffb400;outline-offset:2px}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.45;cursor:default}
+.big{background:var(--ok);color:#04140d;font-size:18px;min-height:56px;padding:0 26px;flex:1 1 200px}
+.big.off{background:#3b414c;color:#fff}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:16px}
+@media(min-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.mod{background:var(--panel);border-radius:18px;padding:14px;color:#e8eaee}
+.mod header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.mod h2{font-size:20px;margin:0;font-weight:800}
+.mod small{color:#aab1bd;font-size:13px}
+.lcd{background:linear-gradient(180deg,var(--lcdhi),var(--lcd));border-radius:8px;padding:10px 10px;border:6px solid #0b0d10;box-shadow:inset 0 0 14px #0006}
+.lcd.dark{background:#16203f}
+.lcd input{display:block;width:100%;background:transparent;border:0;color:var(--lcdtx);font:34px/1.1 VT323,ui-monospace,monospace;letter-spacing:.06em;padding:2px 4px;text-shadow:0 0 6px #fff6;border-radius:4px}
+.lcd input::placeholder{color:#e9f0ff55}
+.lcd input+input{border-top:1px dashed #ffffff22}
+.cnt{display:flex;justify-content:space-between;font-size:13px;color:#aab1bd;margin:6px 2px 10px}
+.row{display:flex;gap:10px}
+.row button{flex:1}
+.send{background:#e9f0ff;color:#0d1b4a}
+.del{background:#3b414c;color:#fff;flex:0 0 auto!important}
+.msg{min-height:20px;font-size:14px;margin-top:8px;color:#cfd5df}
+.all{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.all button{flex:1 1 200px}
+.all .send{min-height:56px;font-size:18px}
+.help{margin-top:22px;color:var(--soft);font-size:15px}
+.help b{color:var(--ink)}
+.fallback{display:none;margin-top:16px;background:#fff3d6;color:#3a2a00;border-radius:12px;padding:12px 14px;font-size:15px}
+.fallback.show{display:block}
+.copy{margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.copy code{background:#0001;padding:6px 8px;border-radius:6px;font-size:15px;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:no-preference){.flash{animation:fl .6s}@keyframes fl{from{filter:brightness(1.6)}to{filter:none}}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Pantallas de la consola</h1>
+
+<div class="bar">
+  <div class="st"><span class="dot" id="dot"></span><span id="estado">Sin conectar</span></div>
+  <button class="big" id="conectar">Conectar</button>
+</div>
+
+<div class="fallback" id="fallback"></div>
+
+<div class="grid" id="grid"></div>
+
+<div class="all">
+  <button class="send" id="enviarTodas">Enviar las 4 pantallas</button>
+  <button class="del" id="borrarTodas" style="flex:1 1 200px">Borrar las 4</button>
+</div>
+
+<p class="help"><b>Cómo se usa:</b> pulsa <b>Conectar</b>; sale una lista de aparatos Bluetooth: toca <b>BT05</b>. Escribe en el recuadro azul de cada pantalla (arriba la primera línea, abajo la segunda, 16 letras como máximo) y pulsa <b>Enviar</b>. Si dejas las dos líneas vacías y pulsas Enviar, esa pantalla se borra. Lo que escribes se queda guardado en este móvil para la próxima vez. La pantalla 3 no tiene luz por una avería, pero el texto le llega igual.</p>
+</div>
+
+<script>
+{
+const SERV=0xffe0, CAR=0xffe1, N=4, KEY='consolaF1.textos.v1';
+const $=id=>document.getElementById(id);
+let dev=null, car=null, cola=Promise.resolve();
+
+let guardado=[];
+try{guardado=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){guardado=[]}
+
+const pistas=['1 · la de la derecha','2','3 · sin luz (avería)','4'];
+$('grid').innerHTML=Array.from({length:N},(_,i)=>`
+ <section class="mod" id="m${i}">
+  <header><h2>Pantalla ${i+1}</h2><small>${pistas[i]}</small></header>
+  <div class="lcd${i===2?' dark':''}">
+   <input id="a${i}" maxlength="16" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="LÍNEA 1" aria-label="Pantalla ${i+1}, línea 1">
+   <input id="b${i}" maxlength="16" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="LÍNEA 2" aria-label="Pantalla ${i+1}, línea 2">
+  </div>
+  <div class="cnt"><span id="ca${i}">0/16</span><span id="cb${i}">0/16</span></div>
+  <div class="row"><button class="send" data-env="${i}">Enviar</button><button class="del" data-bor="${i}">Borrar</button></div>
+  <div class="msg" id="msg${i}"></div>
+ </section>`).join('');
+
+const limpia=s=>s.replace(/[\/\r\n]/g,' ').slice(0,16);
+function cuenta(i){$('ca'+i).textContent=$('a'+i).value.length+'/16';$('cb'+i).textContent=$('b'+i).value.length+'/16'}
+function guarda(){try{localStorage.setItem(KEY,JSON.stringify(Array.from({length:N},(_,i)=>[$('a'+i).value,$('b'+i).value])))}catch(e){}}
+for(let i=0;i<N;i++){
+  const g=guardado[i]||['',''];
+  $('a'+i).value=limpia(g[0]||'');$('b'+i).value=limpia(g[1]||'');cuenta(i);
+  for(const k of ['a','b']){
+    const el=$(k+i);
+    el.addEventListener('input',()=>{const v=limpia(el.value);if(v!==el.value)el.value=v;cuenta(i);guarda()});
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(k==='a')$('b'+i).focus();else envia(i)}});
+  }
+}
+
+function estado(t,c){$('estado').textContent=t;$('dot').className='dot'+(c?' '+c:'')}
+function aviso(i,t){const m=$('msg'+i);if(m)m.textContent=t}
+const pausa=ms=>new Promise(r=>setTimeout(r,ms));
+
+function comando(i){
+  const a=$('a'+i).value.trim(), b=$('b'+i).value.trim();
+  if(!a&&!b) return 'BORRA '+(i+1);
+  return (i+1)+':'+a+(b?'/'+b:'');
+}
+
+function mostrarAlternativa(texto){
+  const f=$('fallback');
+  f.innerHTML='';
+  const p=document.createElement('div');p.textContent=texto;f.appendChild(p);
+  f.classList.add('show');
+}
+
+async function escribe(txt){
+  const datos=new TextEncoder().encode(txt+'\n');
+  for(let o=0;o<datos.length;o+=20){
+    const trozo=datos.slice(o,o+20);
+    if(car.writeValueWithResponse&&car.properties.write) await car.writeValueWithResponse(trozo);
+    else if(car.writeValueWithoutResponse) await car.writeValueWithoutResponse(trozo);
+    else await car.writeValue(trozo);
+    await pausa(25);
+  }
+  await pausa(450); // deja a la consola tiempo para escribir y guardar
+}
+
+function enCola(fn){const p=cola.then(fn,fn);cola=p.catch(()=>{});return p}
+
+async function manda(i,txt,ok){
+  if(!car){aviso(i,'Primero pulsa Conectar.');sinConexion(txt);return false}
+  aviso(i,'Enviando…');
+  try{
+    await enCola(()=>escribe(txt));
+    aviso(i,ok);
+    const m=$('m'+i);m.classList.remove('flash');void m.offsetWidth;m.classList.add('flash');
+    return true;
+  }catch(e){aviso(i,'No se ha podido enviar. Vuelve a pulsar Conectar.');return false}
+}
+
+function sinConexion(txt){
+  if(!navigator.bluetooth) mostrarAlternativa('Este navegador no tiene Bluetooth. Abre esta página con la app Bluefy. Mientras tanto, en LightBlue puedes escribir: '+txt);
+}
+
+function envia(i){
+  const c=comando(i);
+  return manda(i,c,c.startsWith('BORRA')?'Pantalla borrada.':'Enviado ✓');
+}
+function borra(i){
+  $('a'+i).value='';$('b'+i).value='';cuenta(i);guarda();
+  return manda(i,'BORRA '+(i+1),'Pantalla borrada.');
+}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.env!==undefined)envia(+t.dataset.env);
+  if(t.dataset.bor!==undefined)borra(+t.dataset.bor);
+});
+$('enviarTodas').addEventListener('click',async()=>{
+  if(!car){estado('Primero pulsa Conectar','');sinConexion(comando(0));return}
+  for(let i=0;i<N;i++){if(!(await envia(i)))break}
+});
+$('borrarTodas').addEventListener('click',async()=>{
+  for(let i=0;i<N;i++){$('a'+i).value='';$('b'+i).value='';cuenta(i)}
+  guarda();
+  if(!car){estado('Primero pulsa Conectar','');return}
+  try{await enCola(()=>escribe('BORRA TODO'));for(let i=0;i<N;i++)aviso(i,'Pantalla borrada.')}
+  catch(e){estado('No se ha podido enviar','')}
+});
+
+function desconectado(){car=null;estado('Sin conectar','');$('conectar').textContent='Conectar';$('conectar').classList.remove('off')}
+
+$('conectar').addEventListener('click',async()=>{
+  if(car&&dev&&dev.gatt.connected){dev.gatt.disconnect();desconectado();return}
+  if(!navigator.bluetooth){
+    mostrarAlternativa('Safari no deja usar Bluetooth. Abre esta misma página con la app gratuita Bluefy (App Store) y pulsa Conectar allí.');
+    return;
+  }
+  try{
+    estado('Buscando…','busy');
+    const reloj=setTimeout(()=>{if(!car){estado('No aparece la lista','');mostrarAlternativa('Si no se ha abierto ninguna lista de aparatos, este iPhone no deja usar el Bluetooth dentro de esta ventana. Cierra Bluefy del todo, vuelve a abrirlo y prueba otra vez. Si sigue igual, avísame.')}},15000);
+    try{
+      dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[SERV]});
+    }finally{clearTimeout(reloj)}
+    dev.addEventListener('gattserverdisconnected',desconectado);
+    estado('Conectando con '+(dev.name||'el módulo')+'…','busy');
+    const srv=await dev.gatt.connect();
+    const s=await srv.getPrimaryService(SERV);
+    car=await s.getCharacteristic(CAR);
+    estado('Conectado a '+(dev.name||'BT05'),'on');
+    $('conectar').textContent='Desconectar';$('conectar').classList.add('off');
+    $('fallback').classList.remove('show');
+  }catch(e){
+    car=null;
+    const t=String(e&&e.message||e);
+    if(/cancel/i.test(t)) estado('Sin conectar','');
+    else if(/permissions policy|disallowed|not allowed|SecurityError/i.test(t)||(e&&e.name==='SecurityError')){
+      estado('Bluetooth bloqueado aquí','');
+      mostrarAlternativa('Esta página no puede usar el Bluetooth dentro de esta ventana. Ábrela directamente en Bluefy.');
+    }
+    else estado('No se ha podido conectar. Acércate y prueba otra vez.','');
+  }
+});
+}
+</script>
+</body>
+</html>
