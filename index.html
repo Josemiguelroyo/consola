@@ -71,12 +71,22 @@ button:disabled{opacity:.45;cursor:default}
 
 <div class="grid" id="grid"></div>
 
+<section class="mod" style="margin-top:18px" id="mT">
+  <header><h2>Mismo texto en las 4</h2><small>escribe aquí y sale en todas</small></header>
+  <div class="lcd">
+   <input id="aT" maxlength="16" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="LÍNEA 1" aria-label="Las 4 pantallas, línea 1">
+   <input id="bT" maxlength="16" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="LÍNEA 2" aria-label="Las 4 pantallas, línea 2">
+  </div>
+  <div class="row" style="margin-top:12px"><button class="send" id="enviarIgual">Enviar a las 4</button></div>
+  <div class="msg" id="msgT"></div>
+</section>
+
 <div class="all">
-  <button class="send" id="enviarTodas">Enviar las 4 pantallas</button>
+  <button class="send" id="enviarTodas">Enviar lo escrito en cada pantalla</button>
   <button class="del" id="borrarTodas" style="flex:1 1 200px">Borrar las 4</button>
 </div>
 
-<p class="help"><b>Cómo se usa:</b> pulsa <b>Conectar</b>; sale una lista de aparatos Bluetooth: toca <b>BT05</b>. Escribe en el recuadro azul de cada pantalla (arriba la primera línea, abajo la segunda, 16 letras como máximo) y pulsa <b>Enviar</b>. Si dejas las dos líneas vacías y pulsas Enviar, esa pantalla se queda en blanco. Lo que escribes se queda guardado en este móvil para la próxima vez. La pantalla 3 no tiene luz por una avería, pero el texto le llega igual.</p>
+<p class="help"><b>Cómo se usa:</b> pulsa <b>Conectar</b>; sale una lista de aparatos Bluetooth: toca <b>BT05</b>. Escribe en el recuadro azul de cada pantalla (arriba la primera línea, abajo la segunda, 16 letras como máximo) y pulsa <b>Enviar</b>. Para poner lo mismo en todas, usa el recuadro <b>Mismo texto en las 4</b>. Si dejas las dos líneas vacías y pulsas Enviar, esa pantalla se queda en blanco. Lo que escribes se queda guardado en este móvil para la próxima vez. La pantalla 3 no tiene luz por una avería, pero el texto le llega igual.</p>
 </div>
 
 <script>
@@ -177,6 +187,16 @@ document.addEventListener('click',e=>{
 $('enviarTodas').addEventListener('click',async()=>{
   if(!car){estado('Primero pulsa Conectar','');sinConexion(comando(0));return}
   for(let i=0;i<N;i++){if(!(await envia(i)))break}
+});
+for(const k of ['aT','bT']){const el=$(k);el.addEventListener('input',()=>{const v=limpia(el.value);if(v!==el.value)el.value=v})}
+$('enviarIgual').addEventListener('click',async()=>{
+  const a=$('aT').value, b=$('bT').value;
+  for(let i=0;i<N;i++){$('a'+i).value=a;$('b'+i).value=b;cuenta(i)}
+  guarda();
+  if(!car){$('msgT').textContent='Primero pulsa Conectar.';sinConexion(comando(0));return}
+  $('msgT').textContent='Enviando a las 4…';
+  for(let i=0;i<N;i++){if(!(await envia(i))){$('msgT').textContent='No se ha podido enviar. Vuelve a pulsar Conectar.';return}}
+  $('msgT').textContent='Enviado a las 4 ✓';
 });
 $('borrarTodas').addEventListener('click',async()=>{
   for(let i=0;i<N;i++){$('a'+i).value='';$('b'+i).value='';cuenta(i)}
