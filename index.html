@@ -81,7 +81,7 @@ button:disabled{opacity:.45;cursor:default}
 
 <script>
 {
-const SERV=0xffe0, CAR=0xffe1, N=4, KEY='consolaF1.textos.v1';
+const SERV='0000ffe0-0000-1000-8000-00805f9b34fb', CAR='0000ffe1-0000-1000-8000-00805f9b34fb', N=4, KEY='consolaF1.textos.v1';
 const $=id=>document.getElementById(id);
 let dev=null, car=null, cola=Promise.resolve();
 
@@ -202,9 +202,19 @@ $('conectar').addEventListener('click',async()=>{
     }finally{clearTimeout(reloj)}
     dev.addEventListener('gattserverdisconnected',desconectado);
     estado('Conectando con '+(dev.name||'el módulo')+'…','busy');
-    const srv=await dev.gatt.connect();
-    const s=await srv.getPrimaryService(SERV);
-    car=await s.getCharacteristic(CAR);
+    let ultimoError=null;
+    for(let intento=1;intento<=3&&!car;intento++){
+      try{
+        if(intento>1){estado('Reintentando ('+intento+' de 3)…','busy');await pausa(800)}
+        const srv=await dev.gatt.connect();
+        await pausa(300);
+        let s;
+        try{s=await srv.getPrimaryService(SERV)}
+        catch(e1){const todos=await srv.getPrimaryServices();s=todos.find(x=>String(x.uuid).toLowerCase().includes('ffe0'));if(!s)throw e1}
+        car=await s.getCharacteristic(CAR);
+      }catch(e2){ultimoError=e2;car=null;try{dev.gatt.disconnect()}catch(_){}}
+    }
+    if(!car)throw ultimoError||new Error('sin característica');
     estado('Conectado a '+(dev.name||'BT05'),'on');
     $('conectar').textContent='Desconectar';$('conectar').classList.add('off');
     $('fallback').classList.remove('show');
@@ -216,7 +226,7 @@ $('conectar').addEventListener('click',async()=>{
       estado('Bluetooth bloqueado aquí','');
       mostrarAlternativa('Esta página no puede usar el Bluetooth dentro de esta ventana. Ábrela directamente en Bluefy.');
     }
-    else estado('No se ha podido conectar. Acércate y prueba otra vez.','');
+    else{estado('No se ha podido conectar. Cierra LightBlue y prueba otra vez.','');mostrarAlternativa('Detalle para Claude: '+(e&&e.name?e.name+': ':'')+t)}
   }
 });
 }
