@@ -82,14 +82,10 @@ button:disabled{opacity:.45;cursor:default}
    <input id="aT" maxlength="16" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="LÍNEA 1" aria-label="Las 4 pantallas, línea 1">
    <input id="bT" maxlength="16" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="LÍNEA 2" aria-label="Las 4 pantallas, línea 2">
   </div>
-  <div class="row" style="margin-top:12px"><button class="send" id="enviarIgual">Enviar a las 4</button></div>
+  <div class="row" style="margin-top:12px"><button class="send" id="enviarIgual">Enviar a las 4</button><button class="del" id="borrarTodas">Borrar</button></div>
   <div class="msg" id="msgT"></div>
 </section>
 
-<div class="all">
-  <button class="send" id="enviarTodas">Enviar lo escrito en cada pantalla</button>
-  <button class="del" id="borrarTodas" style="flex:1 1 200px">Borrar las 4</button>
-</div>
 
 </div>
 
@@ -188,10 +184,6 @@ document.addEventListener('click',e=>{
   if(t.dataset.env!==undefined)envia(+t.dataset.env);
   if(t.dataset.bor!==undefined)borra(+t.dataset.bor);
 });
-$('enviarTodas').addEventListener('click',async()=>{
-  if(!car){estado('Primero pulsa Conectar','');sinConexion(comando(0));return}
-  for(let i=0;i<N;i++){if(!(await envia(i)))break}
-});
 for(const k of ['aT','bT']){const el=$(k);el.addEventListener('input',()=>{const v=limpia(el.value);if(v!==el.value)el.value=v})}
 $('enviarIgual').addEventListener('click',async()=>{
   const a=$('aT').value, b=$('bT').value;
@@ -204,6 +196,7 @@ $('enviarIgual').addEventListener('click',async()=>{
 });
 $('borrarTodas').addEventListener('click',async()=>{
   for(let i=0;i<N;i++){$('a'+i).value='';$('b'+i).value='';cuenta(i)}
+  $('aT').value='';$('bT').value='';
   guarda();
   if(!car){estado('Primero pulsa Conectar','');return}
   try{for(let i=0;i<N;i++){await enCola(()=>escribe((i+1)+':'));aviso(i,'Pantalla en blanco.')}}
