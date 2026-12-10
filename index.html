@@ -22,7 +22,8 @@ h1{font-size:32px;line-height:1.05;margin:4px 0 14px;font-weight:800;text-wrap:b
 .bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--panel);color:#e8eaee;border-radius:16px;padding:12px}
 .bar .st{flex:1 1 160px;display:flex;align-items:center;gap:10px;font-weight:700}
 .dot{width:14px;height:14px;border-radius:50%;background:var(--bad);box-shadow:0 0 0 3px #0004;flex:none}
-.dot.on{background:var(--ok);box-shadow:0 0 10px var(--ok)}.dot.busy{background:var(--warn)}
+.dot.on{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+.dot.on{animation:latido 1s steps(1,end) infinite}@keyframes latido{50%{background:#0d3d26;box-shadow:none}}.dot.busy{background:var(--warn)}
 button{font:inherit;font-weight:700;min-height:48px;padding:0 18px;border-radius:12px;border:0;cursor:pointer;background:var(--btn);color:var(--ink);box-shadow:0 1px 0 #0003,inset 0 0 0 1px #0002}
 button:focus-visible,input:focus-visible{outline:3px solid #ffb400;outline-offset:2px}
 button:active{transform:translateY(1px)}
