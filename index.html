@@ -86,7 +86,7 @@ button:disabled{opacity:.45;cursor:default}
   <button class="del" id="borrarTodas" style="flex:1 1 200px">Borrar las 4</button>
 </div>
 
-<p class="help"><b>Cómo se usa:</b> pulsa <b>Conectar</b>; sale una lista de aparatos Bluetooth: toca <b>BT05</b>. Escribe en el recuadro azul de cada pantalla (arriba la primera línea, abajo la segunda, 16 letras como máximo) y pulsa <b>Enviar</b>. Para poner lo mismo en todas, usa el recuadro <b>Mismo texto en las 4</b>. Si dejas las dos líneas vacías y pulsas Enviar, esa pantalla se queda en blanco. Lo que escribes se queda guardado en este móvil para la próxima vez. La pantalla 3 no tiene luz por una avería, pero el texto le llega igual.</p>
+<p class="help"><b>Cómo se usa:</b> pulsa <b>Conectar</b>; sale una lista de aparatos Bluetooth: toca <b>BT05</b>. Escribe en el recuadro azul de cada pantalla (arriba la primera línea, abajo la segunda, 16 letras como máximo) y pulsa <b>Enviar</b>. Para poner lo mismo en todas, usa el recuadro <b>Mismo texto en las 4</b>. Si dejas las dos líneas vacías y pulsas Enviar, esa pantalla se queda en blanco. Lo que escribes se queda guardado en este móvil para la próxima vez. La pantalla 2 no tiene luz por una avería, pero el texto le llega igual.</p>
 </div>
 
 <script>
@@ -98,11 +98,11 @@ let dev=null, car=null, cola=Promise.resolve();
 let guardado=[];
 try{guardado=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){guardado=[]}
 
-const pistas=['1 · la de la derecha','2','3 · sin luz (avería)','4'];
+const pistas=['1 · la de la derecha','2 · sin luz (avería)','3','4'];
 $('grid').innerHTML=Array.from({length:N},(_,i)=>`
  <section class="mod" id="m${i}">
   <header><h2>Pantalla ${i+1}</h2><small>${pistas[i]}</small></header>
-  <div class="lcd${i===2?' dark':''}">
+  <div class="lcd${i===1?' dark':''}">
    <input id="a${i}" maxlength="16" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="LÍNEA 1" aria-label="Pantalla ${i+1}, línea 1">
    <input id="b${i}" maxlength="16" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="LÍNEA 2" aria-label="Pantalla ${i+1}, línea 2">
   </div>
