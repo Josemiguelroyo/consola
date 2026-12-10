@@ -37,7 +37,7 @@ button:disabled{opacity:.45;cursor:default}
 .mod small{color:#aab1bd;font-size:13px}
 .lcd{background:linear-gradient(180deg,var(--lcdhi),var(--lcd));border-radius:8px;padding:10px 10px;border:6px solid #0b0d10;box-shadow:inset 0 0 14px #0006}
 #mT{background:#c9ced6;color:#14171c}
-#mT .msg{color:#2a2e36}
+#mT .msg,#mT .cnt{color:#2a2e36}
 .lcd.todas{background:linear-gradient(180deg,#e2900c,#c0640a)}
 .lcd.todas input::placeholder{color:#fff3}
 .lcd.dark{background:#16203f}
@@ -78,11 +78,12 @@ button:disabled{opacity:.45;cursor:default}
 
 <section class="mod" style="margin-top:18px" id="mT">
   <header><h2>Todas las pantallas</h2></header>
-  <div class="lcd todas">
+  <div class="lcd">
    <input id="aT" maxlength="16" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="LÍNEA 1" aria-label="Las 4 pantallas, línea 1">
    <input id="bT" maxlength="16" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="LÍNEA 2" aria-label="Las 4 pantallas, línea 2">
   </div>
-  <div class="row" style="margin-top:12px"><button class="send" id="enviarIgual">Enviar a las 4</button><button class="del" id="borrarTodas">Borrar</button></div>
+  <div class="cnt"><span id="caT">0/16</span><span id="cbT">0/16</span></div>
+  <div class="row"><button class="send" id="enviarIgual">Enviar a las 4</button><button class="del" id="borrarTodas">Borrar las 4</button></div>
   <div class="msg" id="msgT"></div>
 </section>
 
@@ -184,7 +185,8 @@ document.addEventListener('click',e=>{
   if(t.dataset.env!==undefined)envia(+t.dataset.env);
   if(t.dataset.bor!==undefined)borra(+t.dataset.bor);
 });
-for(const k of ['aT','bT']){const el=$(k);el.addEventListener('input',()=>{const v=limpia(el.value);if(v!==el.value)el.value=v})}
+const cuentaT=()=>{$('caT').textContent=$('aT').value.length+'/16';$('cbT').textContent=$('bT').value.length+'/16'};
+for(const k of ['aT','bT']){const el=$(k);el.addEventListener('input',()=>{const v=limpia(el.value);if(v!==el.value)el.value=v;cuentaT()})}
 $('enviarIgual').addEventListener('click',async()=>{
   const a=$('aT').value, b=$('bT').value;
   for(let i=0;i<N;i++){$('a'+i).value=a;$('b'+i).value=b;cuenta(i)}
@@ -196,7 +198,7 @@ $('enviarIgual').addEventListener('click',async()=>{
 });
 $('borrarTodas').addEventListener('click',async()=>{
   for(let i=0;i<N;i++){$('a'+i).value='';$('b'+i).value='';cuenta(i)}
-  $('aT').value='';$('bT').value='';
+  $('aT').value='';$('bT').value='';cuentaT();
   guarda();
   if(!car){estado('Primero pulsa Conectar','');return}
   try{for(let i=0;i<N;i++){await enCola(()=>escribe((i+1)+':'));aviso(i,'Pantalla en blanco.')}}
