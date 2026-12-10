@@ -36,8 +36,6 @@ button:disabled{opacity:.45;cursor:default}
 .mod h2{font-size:20px;margin:0;font-weight:800}
 .mod small{color:#aab1bd;font-size:13px}
 .lcd{background:linear-gradient(180deg,var(--lcdhi),var(--lcd));border-radius:8px;padding:10px 10px;border:6px solid #0b0d10;box-shadow:inset 0 0 14px #0006}
-#mT{background:#c9ced6;color:#14171c}
-#mT .msg,#mT .cnt{color:#2a2e36}
 .lcd.todas{background:linear-gradient(180deg,#e2900c,#c0640a)}
 .lcd.todas input::placeholder{color:#fff3}
 .lcd.dark{background:#16203f}
@@ -76,14 +74,14 @@ button:disabled{opacity:.45;cursor:default}
 
 <div class="grid" id="grid"></div>
 
-<section class="mod" style="margin-top:18px" id="mT">
+<section class="mod" style="margin-top:16px" id="mT">
   <header><h2>Todas las pantallas</h2></header>
   <div class="lcd">
    <input id="aT" maxlength="16" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="LÍNEA 1" aria-label="Las 4 pantallas, línea 1">
    <input id="bT" maxlength="16" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="LÍNEA 2" aria-label="Las 4 pantallas, línea 2">
   </div>
   <div class="cnt"><span id="caT">0/16</span><span id="cbT">0/16</span></div>
-  <div class="row"><button class="send" id="enviarIgual">Enviar a las 4</button><button class="del" id="borrarTodas">Borrar las 4</button></div>
+  <div class="row"><button class="send" id="enviarIgual">Enviar</button><button class="del" id="borrarTodas">Borrar</button></div>
   <div class="msg" id="msgT"></div>
 </section>
 
