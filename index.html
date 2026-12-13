@@ -91,7 +91,7 @@ button:disabled{opacity:.45;cursor:default}
 
 <div class="grid" id="grid"></div>
 
-<section class="mod" style="margin-top:16px" id="mT">
+<section class="mod" id="mT">
   <header><h2>Todas las pantallas</h2></header>
   <div class="lcd">
    <input id="aT" maxlength="16" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="LÍNEA 1" aria-label="Las 4 pantallas, línea 1">
@@ -235,6 +235,7 @@ $('borrarTodas').addEventListener('click',async()=>{
 });
 
 // ---- Color de fondo ----
+$('grid').appendChild($('mT')); // mismo tamaño que las demás
 $('colT').outerHTML=filaColores('T');
 const nombreColor=h=>{const c=COLORES.find(x=>x[1]===h);return c?c[0]:h};
 function pintaColor(id,h){
