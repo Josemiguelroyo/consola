@@ -57,6 +57,10 @@ button:disabled{opacity:.45;cursor:default}
 .all .send{min-height:56px;font-size:18px}
 .help{margin-top:22px;color:var(--soft);font-size:15px}
 .help b{color:var(--ink)}
+.lcd.rgb{background:linear-gradient(180deg,color-mix(in srgb,var(--fondo) 75%,#fff),var(--fondo))}
+.lcd.rgb input{color:#10141c;text-shadow:none}
+.lcd.rgb input::placeholder{color:#10141c55}
+.lcd.rgb input+input{border-top-color:#0002}
 .cols{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
 .cols .tit{flex:1 0 100%;font-size:13px;color:#aab1bd;display:flex;align-items:center;gap:8px}
 #mT .cols .tit{color:#2a2e36}
@@ -116,7 +120,7 @@ const COLORES=[['Blanco','#FFFFFF'],['Rojo','#FF0000'],['Verde','#00FF00'],['Azu
 const KEYC='consolaF1.colores.v1';
 let colores=[];
 try{colores=JSON.parse(localStorage.getItem(KEYC)||'[]')}catch(e){colores=[]}
-for(let i=0;i<N;i++)if(!/^#[0-9A-F]{6}$/.test(colores[i]||''))colores[i]='#FFFFFF';
+for(let i=0;i<N;i++)if(!/^#[0-9A-F]{6}$/.test(colores[i]||''))colores[i]=null;
 function filaColores(i){
   const id=i==='T'?'T':i;
   return `<div class="cols" data-col="${id}"><div class="tit">Color de fondo <span class="chip" id="chip${id}"></span><span id="ncol${id}"></span></div>`+
@@ -234,13 +238,16 @@ $('borrarTodas').addEventListener('click',async()=>{
 $('colT').outerHTML=filaColores('T');
 const nombreColor=h=>{const c=COLORES.find(x=>x[1]===h);return c?c[0]:h};
 function pintaColor(id,h){
-  $('chip'+id).style.background=h;$('lchip'+id).style.background=h;$('ncol'+id).textContent=nombreColor(h);
-  $('pick'+id).value=h.toLowerCase();
+  const lcd=document.querySelector((id==='T'?'#mT':'#m'+id)+' .lcd');
+  if(lcd){lcd.classList.toggle('rgb',!!h);lcd.style.setProperty('--fondo',h||'')}
+  const v=h||'#1F47C9';
+  $('chip'+id).style.background=v;$('lchip'+id).style.background=v;$('ncol'+id).textContent=h?nombreColor(h):'sin elegir';
+  $('pick'+id).value=(h||'#ffffff').toLowerCase();
   document.querySelectorAll(`[data-col="${id}"] .sw`).forEach(b=>b.classList.toggle('sel',b.dataset.c===h));
 }
 function pintaTodas(){
   const igual=colores.every(c=>c===colores[0]);
-  pintaColor('T',igual?colores[0]:'#FFFFFF');
+  pintaColor('T',igual?colores[0]:null);
   if(!igual){$('ncolT').textContent='distintos';document.querySelectorAll('[data-col="T"] .sw').forEach(b=>b.classList.remove('sel'))}
 }
 function guardaColores(){try{localStorage.setItem(KEYC,JSON.stringify(colores))}catch(e){}}
