@@ -57,6 +57,15 @@ button:disabled{opacity:.45;cursor:default}
 .all .send{min-height:56px;font-size:18px}
 .help{margin-top:22px;color:var(--soft);font-size:15px}
 .help b{color:var(--ink)}
+.cols{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.cols .tit{flex:1 0 100%;font-size:13px;color:#aab1bd;display:flex;align-items:center;gap:8px}
+#mT .cols .tit{color:#2a2e36}
+.chip{width:14px;height:14px;border-radius:50%;border:2px solid #0006;display:inline-block}
+.sw{min-height:40px;width:40px;padding:0;border-radius:50%;box-shadow:inset 0 0 0 2px #0005}
+.sw.sel{outline:3px solid #ffb400;outline-offset:2px}
+.libre{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:20px;background:#3b414c;color:#fff;font-size:14px;font-weight:700;cursor:pointer}
+.libre input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.libre .chip{border-color:#fff8}
 .fallback{display:none;margin-top:16px;background:#fff3d6;color:#3a2a00;border-radius:12px;padding:12px 14px;font-size:15px}
 .fallback.show{display:block}
 .copy{margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
@@ -86,6 +95,7 @@ button:disabled{opacity:.45;cursor:default}
   </div>
   <div class="cnt"><span id="caT">0/16</span><span id="cbT">0/16</span></div>
   <div class="row"><button class="send" id="enviarIgual">Enviar</button><button class="del" id="borrarTodas">Borrar</button></div>
+  <div id="colT"></div>
   <div class="msg" id="msgT"></div>
 </section>
 
@@ -101,6 +111,18 @@ let dev=null, car=null, cola=Promise.resolve();
 let guardado=[];
 try{guardado=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){guardado=[]}
 
+// Mismos colores que tiene el programa de la consola (v3)
+const COLORES=[['Blanco','#FFFFFF'],['Rojo','#FF0000'],['Verde','#00FF00'],['Azul','#0000FF'],['Amarillo','#FFC800'],['Naranja','#FF5000'],['Rosa','#FF2878'],['Morado','#8C00FF'],['Cian','#00FFFF']];
+const KEYC='consolaF1.colores.v1';
+let colores=[];
+try{colores=JSON.parse(localStorage.getItem(KEYC)||'[]')}catch(e){colores=[]}
+for(let i=0;i<N;i++)if(!/^#[0-9A-F]{6}$/.test(colores[i]||''))colores[i]='#FFFFFF';
+function filaColores(i){
+  const id=i==='T'?'T':i;
+  return `<div class="cols" data-col="${id}"><div class="tit">Color de fondo <span class="chip" id="chip${id}"></span><span id="ncol${id}"></span></div>`+
+    COLORES.map(([n,h])=>`<button class="sw" data-c="${h}" style="background:${h}" aria-label="${n}" title="${n}"></button>`).join('')+
+    `<label class="libre"><span class="chip" id="lchip${id}"></span>Otro<input type="color" id="pick${id}" value="#ffffff" aria-label="Elegir otro color"></label></div>`;
+}
 const pistas=['1 · la de la derecha','2 · sin luz (avería)','3','4'];
 $('grid').innerHTML=Array.from({length:N},(_,i)=>`
  <section class="mod" id="m${i}">
@@ -111,6 +133,7 @@ $('grid').innerHTML=Array.from({length:N},(_,i)=>`
   </div>
   <div class="cnt"><span id="ca${i}">0/16</span><span id="cb${i}">0/16</span></div>
   <div class="row"><button class="send" data-env="${i}">Enviar</button><button class="del" data-bor="${i}">Borrar</button></div>
+  ${filaColores(i)}
   <div class="msg" id="msg${i}"></div>
  </section>`).join('');
 
@@ -205,6 +228,47 @@ $('borrarTodas').addEventListener('click',async()=>{
   if(!car){estado('Primero pulsa Conectar','');return}
   try{for(let i=0;i<N;i++){await enCola(()=>escribe((i+1)+':'));aviso(i,'Pantalla en blanco.')}}
   catch(e){estado('No se ha podido enviar','')}
+});
+
+// ---- Color de fondo ----
+$('colT').outerHTML=filaColores('T');
+const nombreColor=h=>{const c=COLORES.find(x=>x[1]===h);return c?c[0]:h};
+function pintaColor(id,h){
+  $('chip'+id).style.background=h;$('lchip'+id).style.background=h;$('ncol'+id).textContent=nombreColor(h);
+  $('pick'+id).value=h.toLowerCase();
+  document.querySelectorAll(`[data-col="${id}"] .sw`).forEach(b=>b.classList.toggle('sel',b.dataset.c===h));
+}
+function pintaTodas(){
+  const igual=colores.every(c=>c===colores[0]);
+  pintaColor('T',igual?colores[0]:'#FFFFFF');
+  if(!igual){$('ncolT').textContent='distintos';document.querySelectorAll('[data-col="T"] .sw').forEach(b=>b.classList.remove('sel'))}
+}
+function guardaColores(){try{localStorage.setItem(KEYC,JSON.stringify(colores))}catch(e){}}
+for(let i=0;i<N;i++)pintaColor(i,colores[i]);
+pintaTodas();
+async function ponColor(id,h){
+  h=h.toUpperCase();
+  if(id==='T'){
+    for(let i=0;i<N;i++){colores[i]=h;pintaColor(i,h)}
+    pintaTodas();guardaColores();
+    if(!car){$('msgT').textContent='Primero pulsa Conectar.';sinConexion('COLOR TODO '+h);return}
+    $('msgT').textContent='Enviando color…';
+    try{await enCola(()=>escribe('COLOR TODO '+h));$('msgT').textContent='Color '+nombreColor(h)+' en las 4 ✓'}
+    catch(e){$('msgT').textContent='No se ha podido enviar. Vuelve a pulsar Conectar.'}
+    return;
+  }
+  colores[id]=h;pintaColor(id,h);guardaColores();pintaTodas();
+  manda(id,'COLOR '+(id+1)+' '+h,'Color '+nombreColor(h)+' ✓');
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.sw');if(!b)return;
+  const id=b.closest('.cols').dataset.col;
+  ponColor(id==='T'?'T':+id,b.dataset.c);
+});
+document.addEventListener('change',e=>{
+  const t=e.target;if(t.type!=='color')return;
+  const id=t.closest('.cols').dataset.col;
+  ponColor(id==='T'?'T':+id,t.value);
 });
 
 function desconectado(){car=null;estado('Sin conectar','');$('conectar').textContent='Conectar';$('conectar').classList.remove('off')}
