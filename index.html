@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pantallas Consola de Comunicación F1</title>
-<meta name="version" content="2026-12-13 titulo">
+<meta name="version" content="2026-12-24 orden de pantallas">
 <meta name="claude:search" content="Mando para el iPhone que escribe los nombres en cuatro pantallas LCD de 16x2 por Bluetooth de baja energía. Cada pantalla se dibuja como un visor azul retroiluminado con dos líneas de 16 letras y botones Enviar y Borrar. Funciona como un terminal BLE para módulos HM-10 o BT05.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&family=VT323&display=swap" rel="stylesheet">
@@ -109,16 +109,30 @@ button:disabled{opacity:.45;cursor:default}
 
 <script>
 {
-const SERV='0000ffe0-0000-1000-8000-00805f9b34fb', CAR='0000ffe1-0000-1000-8000-00805f9b34fb', N=4, KEY='consolaF1.textos.v1';
+const SERV='0000ffe0-0000-1000-8000-00805f9b34fb', CAR='0000ffe1-0000-1000-8000-00805f9b34fb', N=4, KEY='consolaF1.textos.v2';
+// Las pantallas están montadas en orden inverso al del Arduino: la 1 es su 4, la 2 su 3, etc.
+// No usar además la orden CAMBIA del Arduino: los dos cambios se anularían.
+const consola=i=>N-i;
 const $=id=>document.getElementById(id);
 let dev=null, car=null, cola=Promise.resolve();
+
+// Una sola vez: pasa lo recordado con el orden antiguo a la pantalla donde se ve de verdad
+try{
+  for(const que of ['textos','colores']){
+    const viejo=localStorage.getItem(`consolaF1.${que}.v1`), nueva=`consolaF1.${que}.v2`;
+    if(viejo&&localStorage.getItem(nueva)===null){
+      const v=JSON.parse(viejo);
+      localStorage.setItem(nueva,JSON.stringify(Array.from({length:N},(_,i)=>v[N-1-i]??null)));
+    }
+  }
+}catch(e){}
 
 let guardado=[];
 try{guardado=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){guardado=[]}
 
 // Mismos colores que tiene el programa de la consola (v3)
 const COLORES=[['Blanco','#FFFFFF'],['Rojo','#FF0000'],['Verde','#00FF00'],['Azul','#0000FF'],['Amarillo','#FFC800'],['Naranja','#FF5000'],['Rosa','#FF2878'],['Morado','#8C00FF'],['Cian','#00FFFF']];
-const KEYC='consolaF1.colores.v1';
+const KEYC='consolaF1.colores.v2';
 let colores=[];
 try{colores=JSON.parse(localStorage.getItem(KEYC)||'[]')}catch(e){colores=[]}
 for(let i=0;i<N;i++)if(!/^#[0-9A-F]{6}$/.test(colores[i]||''))colores[i]=null;
@@ -161,8 +175,8 @@ const pausa=ms=>new Promise(r=>setTimeout(r,ms));
 
 function comando(i){
   const a=$('a'+i).value.trim(), b=$('b'+i).value.trim();
-  if(!a&&!b) return (i+1)+':';
-  return (i+1)+':'+a+(b?'/'+b:'');
+  if(!a&&!b) return consola(i)+':';
+  return consola(i)+':'+a+(b?'/'+b:'');
 }
 
 function mostrarAlternativa(texto){
@@ -207,7 +221,7 @@ function envia(i){
 }
 function borra(i){
   $('a'+i).value='';$('b'+i).value='';cuenta(i);guarda();
-  return manda(i,(i+1)+':','Pantalla en blanco.');
+  return manda(i,consola(i)+':','Pantalla en blanco.');
 }
 
 document.addEventListener('click',e=>{
@@ -231,7 +245,7 @@ $('borrarTodas').addEventListener('click',async()=>{
   $('aT').value='';$('bT').value='';cuentaT();
   guarda();
   if(!car){estado('Primero pulsa Conectar','');return}
-  try{for(let i=0;i<N;i++){await enCola(()=>escribe((i+1)+':'));aviso(i,'Pantalla en blanco.')}}
+  try{for(let i=0;i<N;i++){await enCola(()=>escribe(consola(i)+':'));aviso(i,'Pantalla en blanco.')}}
   catch(e){estado('No se ha podido enviar','')}
 });
 
@@ -267,7 +281,7 @@ async function ponColor(id,h){
     return;
   }
   colores[id]=h;pintaColor(id,h);guardaColores();pintaTodas();
-  manda(id,'COLOR '+(id+1)+' '+h,'Color '+nombreColor(h)+' ✓');
+  manda(id,'COLOR '+consola(id)+' '+h,'Color '+nombreColor(h)+' ✓');
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('.sw');if(!b)return;
