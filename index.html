@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pantallas Consola de Comunicación F1</title>
-<meta name="version" content="2026-12-24 orden de pantallas 2">
+<meta name="version" content="2026-12-24 morado">
 <meta name="claude:search" content="Mando para el iPhone que escribe los nombres en cuatro pantallas LCD de 16x2 por Bluetooth de baja energía. Cada pantalla se dibuja como un visor azul retroiluminado con dos líneas de 16 letras y botones Enviar y Borrar. Funciona como un terminal BLE para módulos HM-10 o BT05.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&family=VT323&display=swap" rel="stylesheet">
@@ -133,6 +133,9 @@ try{guardado=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){guardado=[]}
 
 // Mismos colores que tiene el programa de la consola (v3)
 const COLORES=[['Blanco','#FFFFFF'],['Rojo','#FF0000'],['Verde','#00FF00'],['Azul','#0000FF'],['Amarillo','#FFC800'],['Naranja','#FF5000'],['Rosa','#FF2878'],['Morado','#8C00FF'],['Cian','#00FFFF']];
+// En las pantallas de verdad el azul tapa al rojo: el morado se envía con más rojo del que se dibuja aquí
+const EN_CONSOLA={'#8C00FF':'#E600D7'};
+const paraConsola=h=>EN_CONSOLA[h]||h;
 const KEYC='consolaF1.colores.v2';
 let colores=[];
 try{colores=JSON.parse(localStorage.getItem(KEYC)||'[]')}catch(e){colores=[]}
@@ -275,14 +278,14 @@ async function ponColor(id,h){
   if(id==='T'){
     for(let i=0;i<N;i++){colores[i]=h;pintaColor(i,h)}
     pintaTodas();guardaColores();
-    if(!car){$('msgT').textContent='Primero pulsa Conectar.';sinConexion('COLOR TODO '+h);return}
+    if(!car){$('msgT').textContent='Primero pulsa Conectar.';sinConexion('COLOR TODO '+paraConsola(h));return}
     $('msgT').textContent='Enviando color…';
-    try{await enCola(()=>escribe('COLOR TODO '+h));$('msgT').textContent='Color '+nombreColor(h)+' en las 4 ✓'}
+    try{await enCola(()=>escribe('COLOR TODO '+paraConsola(h)));$('msgT').textContent='Color '+nombreColor(h)+' en las 4 ✓'}
     catch(e){$('msgT').textContent='No se ha podido enviar. Vuelve a pulsar Conectar.'}
     return;
   }
   colores[id]=h;pintaColor(id,h);guardaColores();pintaTodas();
-  manda(id,'COLOR '+COLOR_EN[id]+' '+h,'Color '+nombreColor(h)+' ✓');
+  manda(id,'COLOR '+COLOR_EN[id]+' '+paraConsola(h),'Color '+nombreColor(h)+' ✓');
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('.sw');if(!b)return;
