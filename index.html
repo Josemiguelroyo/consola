@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pantallas Consola de Comunicación F1</title>
-<meta name="version" content="2026-12-24 morado">
+<meta name="version" content="2026-12-24 confirmar color">
 <meta name="claude:search" content="Mando para el iPhone que escribe los nombres en cuatro pantallas LCD de 16x2 por Bluetooth de baja energía. Cada pantalla se dibuja como un visor azul retroiluminado con dos líneas de 16 letras y botones Enviar y Borrar. Funciona como un terminal BLE para módulos HM-10 o BT05.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&family=VT323&display=swap" rel="stylesheet">
@@ -70,6 +70,8 @@ button:disabled{opacity:.45;cursor:default}
 .sw.sel{outline:3px solid #ffb400;outline-offset:2px}
 .libre{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:20px;background:#3b414c;color:#fff;font-size:14px;font-weight:700;cursor:pointer}
 .libre input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.pon{flex:1 0 100%;background:var(--ok);color:#04140d}
+.pon[hidden]{display:none}
 .libre .chip{border-color:#fff8}
 .fallback{display:none;margin-top:16px;background:#fff3d6;color:#3a2a00;border-radius:12px;padding:12px 14px;font-size:15px}
 .fallback.show{display:block}
@@ -144,7 +146,8 @@ function filaColores(i){
   const id=i==='T'?'T':i;
   return `<div class="cols" data-col="${id}"><div class="tit">Color de fondo <span class="chip" id="chip${id}"></span><span id="ncol${id}"></span></div>`+
     COLORES.map(([n,h])=>`<button class="sw" data-c="${h}" style="background:${h}" aria-label="${n}" title="${n}"></button>`).join('')+
-    `<label class="libre"><span class="chip" id="lchip${id}"></span>Otro<input type="color" id="pick${id}" value="#ffffff" aria-label="Elegir otro color"></label></div>`;
+    `<label class="libre"><span class="chip" id="lchip${id}"></span>Otro<input type="color" id="pick${id}" value="#ffffff" aria-label="Elegir otro color"></label>`+
+    `<button class="pon" id="pon${id}" hidden>Poner este color</button></div>`;
 }
 const pistas=['','','3','4'];
 $('grid').innerHTML=Array.from({length:N},(_,i)=>`
@@ -262,10 +265,14 @@ function pintaColor(id,h){
   if(lcd){lcd.classList.toggle('rgb',!!h);lcd.style.setProperty('--fondo',h||'')}
   const v=h||'#1F47C9';
   $('chip'+id).style.background=v;$('lchip'+id).style.background=v;$('ncol'+id).textContent=h?nombreColor(h):'sin elegir';
-  $('pick'+id).value=(h||'#ffffff').toLowerCase();
+  const p=(h||'#ffffff').toLowerCase();if($('pick'+id).value!==p)$('pick'+id).value=p; // no tocar la paleta mientras está abierta
   document.querySelectorAll(`[data-col="${id}"] .sw`).forEach(b=>b.classList.toggle('sel',b.dataset.c===h));
 }
+// Color elegido en la paleta «Otro» que aún no se ha enviado
+const pendiente={};
+function quitaPendiente(id){delete pendiente[id];$('pon'+id).hidden=true}
 function pintaTodas(){
+  if(pendiente.T)return;
   const igual=colores.every(c=>c===colores[0]);
   pintaColor('T',igual?colores[0]:null);
   if(!igual){$('ncolT').textContent='distintos';document.querySelectorAll('[data-col="T"] .sw').forEach(b=>b.classList.remove('sel'))}
@@ -275,8 +282,9 @@ for(let i=0;i<N;i++)pintaColor(i,colores[i]);
 pintaTodas();
 async function ponColor(id,h){
   h=h.toUpperCase();
+  quitaPendiente(id);
   if(id==='T'){
-    for(let i=0;i<N;i++){colores[i]=h;pintaColor(i,h)}
+    for(let i=0;i<N;i++){quitaPendiente(i);colores[i]=h;pintaColor(i,h)}
     pintaTodas();guardaColores();
     if(!car){$('msgT').textContent='Primero pulsa Conectar.';sinConexion('COLOR TODO '+paraConsola(h));return}
     $('msgT').textContent='Enviando color…';
@@ -292,10 +300,26 @@ document.addEventListener('click',e=>{
   const id=b.closest('.cols').dataset.col;
   ponColor(id==='T'?'T':+id,b.dataset.c);
 });
-document.addEventListener('change',e=>{
+// La paleta avisa sin parar mientras se mueve el dedo (en iPhone también con «change»):
+// aquí solo se ve en la página, y se envía una vez al pulsar «Poner este color».
+function eligeOtro(e){
   const t=e.target;if(t.type!=='color')return;
-  const id=t.closest('.cols').dataset.col;
-  ponColor(id==='T'?'T':+id,t.value);
+  const col=t.closest('.cols').dataset.col, id=col==='T'?'T':+col, h=t.value.toUpperCase();
+  const puesto=id==='T'?(colores.every(c=>c===colores[0])?colores[0]:null):colores[id];
+  if(h===puesto){
+    if(pendiente[id]){quitaPendiente(id);pintaColor(id,h);aviso(id,'')}
+    return;
+  }
+  pendiente[id]=h;pintaColor(id,h);
+  $('pon'+id).hidden=false;
+  aviso(id,'Pulsa «Poner este color» para enviarlo.');
+}
+document.addEventListener('input',eligeOtro);
+document.addEventListener('change',eligeOtro);
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.pon');if(!b)return;
+  const col=b.closest('.cols').dataset.col, id=col==='T'?'T':+col;
+  if(pendiente[id])ponColor(id,pendiente[id]);
 });
 
 function desconectado(){car=null;estado('Sin conectar','');$('conectar').textContent='Conectar';$('conectar').classList.remove('off')}
