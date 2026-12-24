@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pantallas Consola de Comunicación F1</title>
-<meta name="version" content="2026-12-24 confirmar color">
+<meta name="version" content="2026-12-24 blanco">
 <meta name="claude:search" content="Mando para el iPhone que escribe los nombres en cuatro pantallas LCD de 16x2 por Bluetooth de baja energía. Cada pantalla se dibuja como un visor azul retroiluminado con dos líneas de 16 letras y botones Enviar y Borrar. Funciona como un terminal BLE para módulos HM-10 o BT05.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&family=VT323&display=swap" rel="stylesheet">
@@ -135,8 +135,9 @@ try{guardado=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){guardado=[]}
 
 // Mismos colores que tiene el programa de la consola (v3)
 const COLORES=[['Blanco','#FFFFFF'],['Rojo','#FF0000'],['Verde','#00FF00'],['Azul','#0000FF'],['Amarillo','#FFC800'],['Naranja','#FF5000'],['Rosa','#FF2878'],['Morado','#8C00FF'],['Cian','#00FFFF']];
-// En las pantallas de verdad el azul tapa al rojo: el morado se envía con más rojo del que se dibuja aquí
-const EN_CONSOLA={'#8C00FF':'#E600D7'};
+// En las pantallas de verdad el azul domina: el morado se envía con más rojo y el blanco con menos azul
+// y algo menos de verde. En la página se siguen dibujando con su color normal.
+const EN_CONSOLA={'#8C00FF':'#E600D7','#FFFFFF':'#FFE4BC'};
 const paraConsola=h=>EN_CONSOLA[h]||h;
 const KEYC='consolaF1.colores.v2';
 let colores=[];
