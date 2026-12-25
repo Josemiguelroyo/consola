@@ -111,15 +111,21 @@ html,body{height:100%}
 @media(max-width:639px){.fila{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px}.chapa{max-height:none}.rele{min-height:170px}.rele svg{max-width:150px}}
 @media(prefers-reduced-motion:no-preference){.rele .maneta{transition:transform .09s}}
 @media(prefers-reduced-motion:no-preference){.flash{animation:fl .6s}@keyframes fl{from{filter:brightness(1.6)}to{filter:none}}}
+.centro{flex:1 1 200px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px}
+.cab .centro .st{flex:none;font-size:14px;font-weight:500}
+.datos{display:flex;gap:8px;width:100%;max-width:640px}
+.ev{flex:1 1 0;width:0;min-width:0;height:48px;border:2px solid #b9bec8;border-radius:10px;background:#fff;color:#14161a;font-family:inherit;font-size:18px;font-weight:800;text-align:center;padding:0 8px;-webkit-appearance:none;appearance:none;-webkit-user-select:text;user-select:text}
+.ev:focus{outline:3px solid var(--ok);outline-offset:1px}
+@media(max-width:899px){.cab>.centro{order:3;flex-basis:100%}}
 </style>
 </head>
 <body>
 <main id="pReles">
-  <div class="cab"><div class="modo" role="group" aria-label="Cómo actúan los botones"><button id="modoM">Pulsador</button><button id="modoI">Interruptor</button></div><div class="st"><span class="dot busy"></span><span>Relés sin conectar: estos botones todavía no actúan.</span></div><button class="ir" id="tPantallas"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/><circle cx="12" cy="12" r="6.8"/></svg>Configuración</button></div>
+  <div class="cab"><div class="modo" role="group" aria-label="Cómo actúan los botones"><button id="modoM">Pulsador</button><button id="modoI">Interruptor</button></div><div class="centro"><div class="datos"><input class="ev" data-n="0" maxlength="32" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Nombre del evento"><input class="ev" data-n="1" maxlength="32" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Persona"></div><div class="st"><span class="dot busy"></span><span>Relés sin conectar: estos botones todavía no actúan.</span></div></div><button class="ir" id="tPantallas"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/><circle cx="12" cy="12" r="6.8"/></svg>Configuración</button></div>
   <div class="chapa"><div class="pega"><img src="../logo.png" alt="Sincronismo"></div><div class="fila" id="reles"></div></div>
 </main>
 <div id="pPantallas" hidden>
-  <div class="cab fija"><div class="st"><span class="dot" id="dot"></span><span id="estado">Sin conectar</span></div><button class="ir con" id="conectar">Conectar</button><button class="ir" id="tReles"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Volver</button></div>
+  <div class="cab fija"><div class="centro"><div class="datos"><input class="ev" data-n="0" maxlength="32" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Nombre del evento"><input class="ev" data-n="1" maxlength="32" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Persona"></div><div class="st"><span class="dot" id="dot"></span><span id="estado">Sin conectar</span></div></div><button class="ir con" id="conectar">Conectar</button><button class="ir" id="tReles"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Volver</button></div>
   <div class="fallback" id="fallback"></div>
   <div class="chapa alta"><div class="techo"><h1>Consola de Comunicación F1</h1><div class="pega"><img src="../logo.png" alt="Sincronismo"></div></div>
 <div class="grid" id="grid"></div>
@@ -381,6 +387,21 @@ $('conectar').addEventListener('click',async()=>{
     else{estado('No se ha podido conectar. Cierra LightBlue y prueba otra vez.','');mostrarAlternativa('Detalle para Claude: '+(e&&e.name?e.name+': ':'')+t)}
   }
 });
+
+// ---- Evento (0) y persona (1) ----
+const KEYE='consolaF1.datos';
+let datos=['',''];
+try{datos=JSON.parse(localStorage.getItem(KEYE))||datos}catch(e){}
+const casillas=document.querySelectorAll('.ev'); // una en cada página, con lo mismo
+// La casilla donde se está escribiendo no se toca
+function pintaDatos(){casillas.forEach(e=>{if(e!==document.activeElement)e.value=datos[e.dataset.n]})}
+function escribeDato(n,v){datos[n]=v.trim();try{localStorage.setItem(KEYE,JSON.stringify(datos))}catch(e){}pintaDatos()}
+casillas.forEach(c=>{
+  c.addEventListener('input',()=>escribeDato(+c.dataset.n,c.value));
+  c.addEventListener('blur',()=>setTimeout(pintaDatos));
+  c.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();c.blur()}});
+});
+pintaDatos();
 
 // ---- Páginas ----
 function pagina(){
