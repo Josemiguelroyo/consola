@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Consola F1</title>
+<meta name="version" content="2026-12-25 v2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* VOICE: herramienta de trabajo, tranquila y directa, para usar de pie junto a la consola.
+   IDEA: el propio panel de la consola: visores 1602 azules montados en chapa oscura.
+   PICTURE: cada casilla es una pantalla LCD de 16x2 donde se escribe directamente.
+   COLOUR and TYPE: chapa grafito, azul LCD #1f4fd8 con letras claras, acento verde de "conectado"; Figtree + VT323.
+   LAYOUT: barra de conexión arriba, cuatro visores en columna (2x2 en pantalla ancha), acciones globales abajo. */
+:root{color-scheme:light;--bg:#e9ebef;--panel:#2a2e36;--ink:#14171c;--soft:#555c68;--btn:#fff;--lcd:#1f47c9;--lcdhi:#2c5cf0;--lcdtx:#e9f0ff;--ok:#18b26b;--warn:#f0a020;--bad:#e5484d}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#111317;--panel:#1c1f25;--ink:#e8eaee;--soft:#9aa1ad;--btn:#2a2e36}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#111317;--panel:#1c1f25;--ink:#e8eaee;--soft:#9aa1ad;--btn:#2a2e36}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1{font-size:clamp(20px,2.4vw,30px);line-height:1.1;margin:0;font-weight:800;color:#d9d6cf;text-wrap:balance}
+.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--panel);color:#e8eaee;border-radius:16px;padding:12px}
+.bar .st{flex:1 1 160px;display:flex;align-items:center;gap:10px;font-weight:700}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--bad);box-shadow:0 0 0 3px #0004;flex:none}
+.dot.on{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+.dot.on{animation:latido 1s steps(1,end) infinite}@keyframes latido{50%{background:#0d3d26;box-shadow:none}}.dot.busy{background:var(--warn)}
+button{font:inherit;font-weight:700;min-height:48px;padding:0 18px;border-radius:12px;border:0;cursor:pointer;background:var(--btn);color:var(--ink);box-shadow:0 1px 0 #0003,inset 0 0 0 1px #0002}
+button:focus-visible,input:focus-visible{outline:3px solid #ffb400;outline-offset:2px}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.45;cursor:default}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,3vw,34px) clamp(14px,2vw,26px)}
+@media(min-width:1000px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.grid .lcd input{font-size:min(2.45vw,34px)}}
+@media(max-width:639px){.grid{grid-template-columns:minmax(0,1fr)}}
+.mod{color:#d9d6cf}
+.mod header{margin-bottom:8px}
+.mod h2{font-size:18px;margin:0;font-weight:800}
+.lcd{background:linear-gradient(180deg,var(--lcdhi),var(--lcd));border:solid #0a0a09;border-width:12px 9px;border-radius:3px;padding:6px 6px;box-shadow:0 0 0 1px #3b3934}
+.lcd input{display:block;width:100%;background:transparent;border:0;color:var(--lcdtx);font:34px/1.1 VT323,ui-monospace,monospace;letter-spacing:.04em;padding:2px 2px;text-shadow:0 0 6px #fff6;border-radius:4px}
+.lcd input::placeholder{color:#e9f0ff55}
+.lcd input+input{border-top:1px dashed #ffffff22}
+.cnt{display:flex;justify-content:space-between;font-size:13px;color:#a5a198;margin:8px 2px 10px}
+.row{display:flex;gap:10px}
+.row button{flex:1}
+.row button,.pon,.libre{background:linear-gradient(180deg,#3d3b37,#1b1a18);color:#e8e5de;box-shadow:0 0 0 3px #0a0a09,0 0 0 4px #45433d,inset 0 1px 0 #6b685f}
+.row{gap:16px;padding:0 4px}
+.row button:active,.pon:active{background:#141312}
+.send::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#5dffa0;margin-right:9px;box-shadow:0 0 8px #3dff94}
+.del{flex:0 0 auto!important}
+.row .del{background:linear-gradient(180deg,#d93a3f,#a01c22);color:#fff;box-shadow:0 0 0 3px #0a0a09,0 0 0 4px #45433d,inset 0 1px 0 #f08a8d}
+.row .del:active{background:#7d1318}
+.msg{min-height:21px;font-size:14px;margin-top:8px;color:#cfccc4}
+.lcd.rgb{background:linear-gradient(180deg,rgba(255,255,255,.25),rgba(255,255,255,0)),var(--fondo)}
+.lcd.rgb input{color:#10141c;text-shadow:none}
+.lcd.rgb input::placeholder{color:#10141c55}
+.lcd.rgb input+input{border-top-color:#0002}
+.cols{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.cols .tit{flex:1 0 100%;font-size:13px;color:#a5a198;display:flex;align-items:center;gap:8px}
+.chip{width:14px;height:14px;border-radius:50%;border:2px solid #0006;display:inline-block}
+.sw{min-height:38px;width:38px;padding:0;border-radius:50%;box-shadow:0 0 0 3px #0a0a09,0 0 0 4px #45433d,inset 0 -6px 10px #0004,inset 0 3px 5px #fff6}
+.cols{gap:12px!important;padding:0 4px}
+.sw.sel{box-shadow:0 0 0 3px #0a0a09,0 0 0 6px #5dffa0,inset 0 -6px 10px #0004}
+.libre{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:20px;font-size:14px;font-weight:700;cursor:pointer}
+.libre input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.pon{flex:1 0 100%;background:#5dffa0;color:#03150c}
+.pon[hidden]{display:none}
+.libre .chip{border-color:#fff8}
+[hidden]{display:none!important}
+.ir{background:#686e79;color:#fff;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 11px;font-size:15px;border-radius:12px;flex:none}
+.ir svg{width:20px;height:20px;flex:none}
+html,body{height:100%}
+#pPantallas{max-width:1320px;margin:0 auto;padding:0 max(2vw,12px) 30px}
+.chapa.alta{max-height:none;display:block;padding-bottom:84px;background:linear-gradient(0deg,#141312 0,#22211f 46px,#0c0c0b 52px,#1b1a18 62px,#1f1e1c 40%,#262522 97%,#34332f)}
+.techo{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:clamp(14px,2.4vw,26px)}
+.techo .pega{margin:0;flex:none}
+#mT{margin-top:clamp(20px,3vw,34px);padding-top:clamp(16px,2.4vw,26px);border-top:2px solid #0b0b0a;box-shadow:inset 0 1px 0 #45433d}
+@media(min-width:700px){#mT{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:clamp(18px,3vw,40px);align-items:start}#mT header{grid-column:1/-1}#mT .lcd{grid-column:1;grid-row:2/4}#mT .cnt{grid-column:1;grid-row:4}#mT .msg{grid-column:1;grid-row:5}#mT .row{grid-column:2;grid-row:2;padding-top:4px}#mT .cols{grid-column:2;grid-row:3/6;margin-top:14px}}
+#pReles{display:flex;flex-direction:column;min-height:100%;max-width:1320px;margin:0 auto;padding:12px max(2vw,12px) 20px}
+.cab{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.cab .st{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;line-height:1.3;flex:1 1 200px}
+.ir.con{background:var(--ok);color:#04140d;padding:0 18px}.ir.con.off{background:#3b414c;color:#fff}
+.fallback{display:none;margin:0 0 12px;background:#fff3d6;color:#3a2a00;border-radius:12px;padding:12px 14px;font-size:15px}
+.fallback.show{display:block}
+.cab.fija{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 0;margin:0}
+@media(max-width:639px){.cab>.st{order:3;flex-basis:100%}.cab{gap:10px}.modo button{padding:0 11px}}
+.modo{display:flex;background:var(--panel);border-radius:14px;padding:4px}
+.modo button{background:transparent;color:#cfd5df;box-shadow:none}
+.modo button[aria-pressed=true]{background:var(--ok);color:#04140d}
+/* La consola: chapa negra mate, pegatina, 4 pantallas, 3 selectores y el pulsador */
+.chapa{flex:1 1 auto;max-height:660px;margin:auto 0;display:flex;flex-direction:column;border-radius:8px;background:linear-gradient(180deg,#34332f 0,#262522 3%,#1f1e1c 60%,#191817 88%,#0c0c0b 89.5%,#22211f 91%,#141312 100%);box-shadow:0 18px 40px #0007,inset 0 1px 0 #55534c;padding:clamp(14px,2.2vw,28px) clamp(12px,2vw,28px) clamp(44px,8vh,70px)}
+.pega{align-self:flex-end;background:#0b0a0a;border:1px solid #3a3835;border-radius:6px;padding:7px 12px;margin-bottom:clamp(14px,4vh,40px)}
+.pega img{display:block;width:clamp(110px,14vw,180px);height:auto}
+.fila{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.8vw,26px)}
+.hueco{display:flex;flex-direction:column}
+.visor{display:block;width:100%;height:auto;border:solid #0a0a09;border-width:clamp(7px,1vw,13px) clamp(6px,.8vw,10px);border-radius:3px;box-shadow:0 0 0 1px #3b3934,inset 0 0 0 1px #000;background:linear-gradient(180deg,var(--lcdhi),var(--lcd))}
+.visor text{font:19px VT323,ui-monospace,monospace;letter-spacing:1.4px;fill:var(--lcdtx)}
+.visor.rgb{background:linear-gradient(180deg,rgba(255,255,255,.25),rgba(255,255,255,0)),var(--fondo)}
+.visor.rgb text{fill:#10141c}
+.rele{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;min-height:200px;padding:14px 0 0;background:transparent;box-shadow:none;color:#d9d6cf;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.rele *{pointer-events:none}
+.rele:active{transform:none}
+.rele svg{width:min(100%,230px);height:auto;display:block}
+.rele .num{font-size:clamp(15px,1.7vw,20px);line-height:1.2}
+.rele .est{min-height:22px;line-height:22px;font-size:14px;color:#a5a198;font-weight:500}
+.rele .maneta{transform-origin:100px 100px;transform:rotate(-42deg)}
+.rele.girado .maneta{transform:rotate(42deg)}
+.rele .halo{opacity:0}.rele.on .halo{opacity:1}
+.rele .led{fill:#1d4a31}.rele.on .led{fill:#5dffa0}
+.rele .aro{stroke:#24503a}.rele.on .aro{stroke:#5dffa0}
+.rele .est{color:#f0a020!important;font-weight:700!important}
+.rele.girado .tapa{transform:scale(.96);transform-origin:100px 100px}
+@media(max-width:639px){.fila{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px}.chapa{max-height:none}.rele{min-height:170px}.rele svg{max-width:150px}}
+@media(prefers-reduced-motion:no-preference){.rele .maneta{transition:transform .09s}}
+@media(prefers-reduced-motion:no-preference){.flash{animation:fl .6s}@keyframes fl{from{filter:brightness(1.6)}to{filter:none}}}
+</style>
+</head>
+<body>
+<main id="pReles">
+  <div class="cab"><div class="modo" role="group" aria-label="Cómo actúan los botones"><button id="modoM">Pulsador</button><button id="modoI">Interruptor</button></div><div class="st"><span class="dot busy"></span><span>Relés sin conectar: estos botones todavía no actúan.</span></div><button class="ir" id="tPantallas"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/><circle cx="12" cy="12" r="6.8"/></svg>Configuración</button></div>
+  <div class="chapa"><div class="pega"><img src="../logo.png" alt="Sincronismo"></div><div class="fila" id="reles"></div></div>
+</main>
+<div id="pPantallas" hidden>
+  <div class="cab fija"><div class="st"><span class="dot" id="dot"></span><span id="estado">Sin conectar</span></div><button class="ir con" id="conectar">Conectar</button><button class="ir" id="tReles"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Volver</button></div>
+  <div class="fallback" id="fallback"></div>
+  <div class="chapa alta"><div class="techo"><h1>Consola de Comunicación F1</h1><div class="pega"><img src="../logo.png" alt="Sincronismo"></div></div>
+<div class="grid" id="grid"></div>
+
+<section class="mod" id="mT">
+  <header><h2>Todas las pantallas</h2></header>
+  <div class="lcd">
+   <input id="aT" maxlength="16" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="LÍNEA 1" aria-label="Las 4 pantallas, línea 1">
+   <input id="bT" maxlength="16" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="LÍNEA 2" aria-label="Las 4 pantallas, línea 2">
+  </div>
+  <div class="cnt"><span id="caT">0/16</span><span id="cbT">0/16</span></div>
+  <div class="row"><button class="send" id="enviarIgual">Enviar</button><button class="del" id="borrarTodas">Borrar</button></div>
+  <div id="colT"></div>
+  <div class="msg" id="msgT"></div>
+</section>
+</div></div>
+
+<script>
+{
+const SERV='0000ffe0-0000-1000-8000-00805f9b34fb', CAR='0000ffe1-0000-1000-8000-00805f9b34fb', N=4, KEY='consolaF1.textos.v2'; // recuerda lo mismo que la app anterior
+// Número del Arduino que corresponde a cada pantalla, de izquierda a derecha mirando la consola.
+// Letras y color van por cables distintos, por eso cada uno tiene su orden.
+// No usar además CAMBIA ni CAMBIACOLOR en el Arduino: descolocarían estas tablas.
+const TEXTO_EN=[2,4,3,1], COLOR_EN=[4,3,2,1];
+const $=id=>document.getElementById(id);
+let dev=null, car=null, cola=Promise.resolve();
+
+let guardado=[];
+try{guardado=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+
+// Mismos colores que tiene el programa de la consola (v3)
+const COLORES=[['Blanco','#FFFFFF'],['Rojo','#FF0000'],['Verde','#00FF00'],['Azul','#0000FF'],['Amarillo','#FFC800'],['Naranja','#FF5000'],['Rosa','#FF2878'],['Morado','#8C00FF'],['Cian','#00FFFF']];
+// En las pantallas de verdad el azul domina: el morado se envía con más rojo y el blanco con menos azul
+// y algo menos de verde. En la página se siguen dibujando con su color normal.
+const EN_CONSOLA={'#8C00FF':'#E600D7','#FFFFFF':'#FFE4BC'};
+const paraConsola=h=>EN_CONSOLA[h]||h;
+const KEYC='consolaF1.colores.v2';
+let colores=[];
+try{colores=JSON.parse(localStorage.getItem(KEYC))||colores}catch(e){}
+for(let i=0;i<N;i++)if(!/^#[0-9A-F]{6}$/.test(colores[i]||''))colores[i]=null;
+function filaColores(i){
+  const id=i==='T'?'T':i;
+  return `<div class="cols" data-col="${id}"><div class="tit">Color de fondo <span class="chip" id="chip${id}"></span></div>`+
+    COLORES.map(([n,h])=>`<button class="sw" data-c="${h}" style="background:${h}" aria-label="${n}" title="${n}"></button>`).join('')+
+    `<label class="libre"><span class="chip" id="lchip${id}"></span>Otro<input type="color" id="pick${id}" value="#ffffff" aria-label="Elegir otro color"></label>`+
+    `<button class="pon" id="pon${id}" hidden>Poner este color</button></div>`;
+}
+$('grid').innerHTML=Array.from({length:N},(_,i)=>`
+ <section class="mod" id="m${i}">
+  <header><h2>Pantalla ${i+1}</h2></header>
+  <div class="lcd">
+   <input id="a${i}" maxlength="16" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="LÍNEA 1" aria-label="Pantalla ${i+1}, línea 1">
+   <input id="b${i}" maxlength="16" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="LÍNEA 2" aria-label="Pantalla ${i+1}, línea 2">
+  </div>
+  <div class="cnt"><span id="ca${i}">0/16</span><span id="cb${i}">0/16</span></div>
+  <div class="row"><button class="send" data-env="${i}">Enviar</button><button class="del" data-bor="${i}">Borrar</button></div>
+  ${filaColores(i)}
+  <div class="msg" id="msg${i}"></div>
+ </section>`).join('');
+
+const limpia=s=>s.replace(/[\/\r\n]/g,' ').slice(0,16);
+function cuenta(i){$('ca'+i).textContent=$('a'+i).value.length+'/16';$('cb'+i).textContent=$('b'+i).value.length+'/16'}
+function guarda(){try{localStorage.setItem(KEY,JSON.stringify(Array.from({length:N},(_,i)=>[$('a'+i).value,$('b'+i).value])))}catch(e){}}
+for(let i=0;i<N;i++){
+  const g=guardado[i]||['',''];
+  $('a'+i).value=limpia(g[0]||'');$('b'+i).value=limpia(g[1]||'');cuenta(i);
+  for(const k of ['a','b']){
+    const el=$(k+i);
+    el.addEventListener('input',()=>{const v=limpia(el.value);if(v!==el.value)el.value=v;cuenta(i);guarda()});
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(k==='a')$('b'+i).focus();else envia(i)}});
+  }
+}
+
+function estado(t,c){$('estado').textContent=t;$('dot').className='dot'+(c?' '+c:'')}
+function aviso(i,t){const m=$('msg'+i);if(m)m.textContent=t}
+const pausa=ms=>new Promise(r=>setTimeout(r,ms));
+
+function comando(i){
+  const a=$('a'+i).value.trim(), b=$('b'+i).value.trim();
+  if(!a&&!b) return TEXTO_EN[i]+':';
+  return TEXTO_EN[i]+':'+a+(b?'/'+b:'');
+}
+
+function mostrarAlternativa(texto){
+  const f=$('fallback');
+  f.innerHTML='';
+  const p=document.createElement('div');p.textContent=texto;f.appendChild(p);
+  f.classList.add('show');
+}
+
+async function escribe(txt){
+  const datos=new TextEncoder().encode(txt+'\n');
+  for(let o=0;o<datos.length;o+=20){
+    const trozo=datos.slice(o,o+20);
+    if(car.writeValueWithResponse&&car.properties.write) await car.writeValueWithResponse(trozo);
+    else if(car.writeValueWithoutResponse) await car.writeValueWithoutResponse(trozo);
+    else await car.writeValue(trozo);
+    await pausa(25);
+  }
+  await pausa(450); // deja a la consola tiempo para escribir y guardar
+}
+
+
+function enCola(fn){const p=cola.then(fn,fn);cola=p.catch(()=>{});return p}
+
+async function manda(i,txt,ok){
+  if(!car){aviso(i,'Primero pulsa Conectar.');sinConexion(txt);return false}
+  aviso(i,'Enviando…');
+  try{
+    await enCola(()=>escribe(txt));
+    aviso(i,ok);
+    const m=$('m'+i);m.classList.remove('flash');void m.offsetWidth;m.classList.add('flash');
+    return true;
+  }catch(e){aviso(i,'No se ha podido enviar. Vuelve a pulsar Conectar.');return false}
+}
+
+function sinConexion(txt){
+  if(!navigator.bluetooth) mostrarAlternativa('Este navegador no tiene Bluetooth. Abre esta página con la app Bluefy. Mientras tanto, en LightBlue puedes escribir: '+txt);
+}
+
+function envia(i){
+  const c=comando(i);
+  return manda(i,c,c.endsWith(':')?'Pantalla en blanco.':'Enviado ✓');
+}
+function borra(i){
+  $('a'+i).value='';$('b'+i).value='';cuenta(i);guarda();
+  return manda(i,TEXTO_EN[i]+':','Pantalla en blanco.');
+}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.env!==undefined)envia(+t.dataset.env);
+  if(t.dataset.bor!==undefined)borra(+t.dataset.bor);
+});
+const cuentaT=()=>{$('caT').textContent=$('aT').value.length+'/16';$('cbT').textContent=$('bT').value.length+'/16'};
+for(const k of ['aT','bT']){const el=$(k);el.addEventListener('input',()=>{const v=limpia(el.value);if(v!==el.value)el.value=v;cuentaT()})}
+$('enviarIgual').addEventListener('click',async()=>{
+  const a=$('aT').value, b=$('bT').value;
+  for(let i=0;i<N;i++){$('a'+i).value=a;$('b'+i).value=b;cuenta(i)}
+  guarda();
+  if(!car){$('msgT').textContent='Primero pulsa Conectar.';sinConexion(comando(0));return}
+  $('msgT').textContent='Enviando a las 4…';
+  for(let i=0;i<N;i++){if(!(await envia(i))){$('msgT').textContent='No se ha podido enviar. Vuelve a pulsar Conectar.';return}}
+  $('msgT').textContent='Enviado a las 4 ✓';
+});
+$('borrarTodas').addEventListener('click',async()=>{
+  for(let i=0;i<N;i++){$('a'+i).value='';$('b'+i).value='';cuenta(i)}
+  $('aT').value='';$('bT').value='';cuentaT();
+  guarda();
+  if(!car){estado('Primero pulsa Conectar','');return}
+  try{for(let i=0;i<N;i++){await enCola(()=>escribe(TEXTO_EN[i]+':'));aviso(i,'Pantalla en blanco.')}}
+  catch(e){estado('No se ha podido enviar','')}
+});
+
+// ---- Color de fondo ----
+$('colT').outerHTML=filaColores('T');
+function pintaColor(id,h){
+  const lcd=document.querySelector((id==='T'?'#mT':'#m'+id)+' .lcd');
+  if(lcd){lcd.classList.toggle('rgb',!!h);lcd.style.setProperty('--fondo',h||'')}
+  const v=h||'#1F47C9';
+  $('chip'+id).style.background=v;$('lchip'+id).style.background=v;
+  const p=(h||'#ffffff').toLowerCase();if($('pick'+id).value!==p)$('pick'+id).value=p; // no tocar la paleta mientras está abierta
+  document.querySelectorAll(`[data-col="${id}"] .sw`).forEach(b=>b.classList.toggle('sel',b.dataset.c===h));
+}
+// Color elegido en la paleta «Otro» que aún no se ha enviado
+const pendiente={};
+function quitaPendiente(id){delete pendiente[id];$('pon'+id).hidden=true}
+function pintaTodas(){
+  if(pendiente.T)return;
+  const igual=colores.every(c=>c===colores[0]);
+  pintaColor('T',igual?colores[0]:null);
+  if(!igual){$('chipT').style.background='transparent';document.querySelectorAll('[data-col="T"] .sw').forEach(b=>b.classList.remove('sel'))}
+}
+function guardaColores(){try{localStorage.setItem(KEYC,JSON.stringify(colores))}catch(e){}}
+for(let i=0;i<N;i++)pintaColor(i,colores[i]);
+pintaTodas();
+async function ponColor(id,h){
+  h=h.toUpperCase();
+  quitaPendiente(id);
+  if(id==='T'){
+    for(let i=0;i<N;i++){quitaPendiente(i);colores[i]=h;pintaColor(i,h)}
+    pintaTodas();guardaColores();
+    if(!car){$('msgT').textContent='Primero pulsa Conectar.';sinConexion('COLOR TODO '+paraConsola(h));return}
+    $('msgT').textContent='Enviando color…';
+    try{await enCola(()=>escribe('COLOR TODO '+paraConsola(h)));$('msgT').textContent='Color enviado a las 4 ✓'}
+    catch(e){$('msgT').textContent='No se ha podido enviar. Vuelve a pulsar Conectar.'}
+    return;
+  }
+  colores[id]=h;pintaColor(id,h);guardaColores();pintaTodas();
+  manda(id,'COLOR '+COLOR_EN[id]+' '+paraConsola(h),'Color enviado ✓');
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.sw');if(!b)return;
+  const id=b.closest('.cols').dataset.col;
+  ponColor(id==='T'?'T':+id,b.dataset.c);
+});
+// La paleta avisa sin parar mientras se mueve el dedo (en iPhone también con «change»):
+// aquí solo se ve en la página, y se envía una vez al pulsar «Poner este color».
+function eligeOtro(e){
+  const t=e.target;if(t.type!=='color')return;
+  const col=t.closest('.cols').dataset.col, id=col==='T'?'T':+col, h=t.value.toUpperCase();
+  const puesto=id==='T'?(colores.every(c=>c===colores[0])?colores[0]:null):colores[id];
+  if(h===puesto){
+    if(pendiente[id]){quitaPendiente(id);pintaColor(id,h);aviso(id,'')}
+    return;
+  }
+  pendiente[id]=h;pintaColor(id,h);
+  $('pon'+id).hidden=false;
+  aviso(id,'Pulsa «Poner este color» para enviarlo.');
+}
+document.addEventListener('input',eligeOtro);
+document.addEventListener('change',eligeOtro);
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.pon');if(!b)return;
+  const col=b.closest('.cols').dataset.col, id=col==='T'?'T':+col;
+  if(pendiente[id])ponColor(id,pendiente[id]);
+});
+
+function desconectado(){car=null;estado('Sin conectar','');$('conectar').textContent='Conectar';$('conectar').classList.remove('off')}
+
+$('conectar').addEventListener('click',async()=>{
+  if(car&&dev&&dev.gatt.connected){dev.gatt.disconnect();desconectado();return}
+  if(!navigator.bluetooth){
+    mostrarAlternativa('Safari no deja usar Bluetooth. Abre esta misma página con la app gratuita Bluefy (App Store) y pulsa Conectar allí.');
+    return;
+  }
+  try{
+    estado('Buscando…','busy');
+    const reloj=setTimeout(()=>{if(!car){estado('No aparece la lista','');mostrarAlternativa('Si no se ha abierto ninguna lista de aparatos, este iPhone no deja usar el Bluetooth dentro de esta ventana. Cierra Bluefy del todo, vuelve a abrirlo y prueba otra vez. Si sigue igual, avísame.')}},15000);
+    try{
+      dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[SERV]});
+    }finally{clearTimeout(reloj)}
+    dev.addEventListener('gattserverdisconnected',desconectado);
+    estado('Conectando con '+(dev.name||'el módulo')+'…','busy');
+    let ultimoError=null;
+    for(let intento=1;intento<=3&&!car;intento++){
+      try{
+        if(intento>1){estado('Reintentando ('+intento+' de 3)…','busy');await pausa(800)}
+        const srv=await dev.gatt.connect();
+        await pausa(300);
+        let s;
+        try{s=await srv.getPrimaryService(SERV)}
+        catch(e1){const todos=await srv.getPrimaryServices();s=todos.find(x=>String(x.uuid).toLowerCase().includes('ffe0'));if(!s)throw e1}
+        car=await s.getCharacteristic(CAR);
+      }catch(e2){ultimoError=e2;car=null;try{dev.gatt.disconnect()}catch(_){}}
+    }
+    if(!car)throw ultimoError||new Error('sin característica');
+    estado('Conectado a '+(dev.name||'BT05'),'on');
+    $('conectar').textContent='Desconectar';$('conectar').classList.add('off');
+    $('fallback').classList.remove('show');
+  }catch(e){
+    car=null;
+    const t=String(e&&e.message||e);
+    if(/cancel/i.test(t)) estado('Sin conectar','');
+    else if(/permissions policy|disallowed|not allowed|SecurityError/i.test(t)||(e&&e.name==='SecurityError')){
+      estado('Bluetooth bloqueado aquí','');
+      mostrarAlternativa('Esta página no puede usar el Bluetooth dentro de esta ventana. Ábrela directamente en Bluefy.');
+    }
+    else{estado('No se ha podido conectar. Cierra LightBlue y prueba otra vez.','');mostrarAlternativa('Detalle para Claude: '+(e&&e.name?e.name+': ':'')+t)}
+  }
+});
+
+// ---- Páginas ----
+function pagina(){
+  const r=location.hash!=='#configuracion'; // se abre por los botones
+  $('pReles').hidden=!r;$('pPantallas').hidden=r;
+  sueltaTodos();if(r)nombres();
+  window.scrollTo(0,0);
+}
+$('tReles').addEventListener('click',()=>{location.hash='botones'});
+$('tPantallas').addEventListener('click',()=>{location.hash='configuracion'});
+window.addEventListener('hashchange',pagina);
+
+// ---- Relés ----
+// 0 a 2: un selector por relé. 3: el pulsador, que activa los tres a la vez.
+const mando=[false,false,false,false];
+let modo='M';
+try{if(localStorage.getItem('consolaF1.modo')==='I')modo='I'}catch(e){}
+const halo='<circle class="halo" cx="100" cy="100" r="98" fill="url(#gHalo)"/>';
+const bisel='<circle cx="100" cy="104" r="76" fill="#0006"/><circle cx="100" cy="100" r="75" fill="url(#gBisel)"/>';
+const selector=halo+bisel+'<circle cx="100" cy="100" r="58" fill="#080808"/><circle cx="100" cy="100" r="54" fill="url(#gCara)"/><g class="maneta"><path d="M80 58q20-14 40 0l6 88q0 8-8 8H82q-8 0-8-8z" fill="url(#gManeta)" stroke="#050505" stroke-width="2"/><rect class="led" x="82" y="126" width="36" height="19" rx="2" stroke="#0a0a0a" stroke-width="2"/></g>';
+const pulsador=halo+bisel+'<circle cx="100" cy="100" r="60" fill="#0a0a0a"/><g class="tapa"><circle class="aro" cx="100" cy="100" r="49" fill="none" stroke-width="7"/><circle cx="100" cy="100" r="44" fill="url(#gCara)"/></g>';
+$('reles').innerHTML=mando.map((_,i)=>`<div class="hueco"><svg class="visor" id="v${i}" viewBox="0 0 160 52" aria-hidden="true"><text x="7" y="22"></text><text x="7" y="42"></text></svg><button class="rele" id="r${i}" aria-pressed="false"><svg viewBox="0 0 200 200" aria-hidden="true">${i<3?selector:pulsador}</svg><span class="num">${i<3?'Relé '+(i+1):'Los 3 a la vez'}</span><span class="est"></span></button></div>`).join('')+
+ '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="gHalo"><stop offset=".6" stop-color="#3dff94" stop-opacity=".55"/><stop offset="1" stop-color="#3dff94" stop-opacity="0"/></radialGradient><linearGradient id="gBisel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a5852"/><stop offset=".3" stop-color="#262523"/><stop offset="1" stop-color="#121211"/></linearGradient><linearGradient id="gCara" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34332f"/><stop offset="1" stop-color="#171615"/></linearGradient><linearGradient id="gManeta"><stop offset="0" stop-color="#191817"/><stop offset=".35" stop-color="#4b4944"/><stop offset="1" stop-color="#201f1d"/></linearGradient></defs></svg>';
+// La placa que moverá los relés aún no está montada: la maneta gira, pero no se
+// enciende nada en verde, para que nadie crea que ha abierto un canal.
+function acciona(i,on){
+  mando[i]=on;
+  $('r'+i).setAttribute('aria-pressed',on);$('r'+i).classList.toggle('girado',on);
+  $('r'+i).querySelector('.est').textContent=on?'Sin conectar':'';
+}
+function sueltaTodos(){for(let i=0;i<4;i++)acciona(i,false)}
+// Las pantallas de esta página repiten los textos y colores de la otra
+function nombres(){for(let i=0;i<N;i++){
+  const v=$('v'+i), t=v.querySelectorAll('text');
+  t[0].textContent=$('a'+i).value.trim();t[1].textContent=$('b'+i).value.trim();
+  v.classList.toggle('rgb',!!colores[i]);v.style.setProperty('--fondo',colores[i]||'');
+}}
+function ponModo(m){
+  modo=m;sueltaTodos();
+  $('modoM').setAttribute('aria-pressed',m==='M');$('modoI').setAttribute('aria-pressed',m==='I');
+  try{localStorage.setItem('consolaF1.modo',m)}catch(e){}
+}
+$('modoM').addEventListener('click',()=>ponModo('M'));
+$('modoI').addEventListener('click',()=>ponModo('I'));
+const baja=i=>acciona(i,modo==='M'?true:!mando[i]);
+const sube=i=>{if(modo==='M')acciona(i,false)};
+let raton=-1;
+for(let i=0;i<4;i++){
+  const b=$('r'+i);
+  // Dedos: se pueden pulsar varios a la vez, y cada botón sigue a su dedo
+  b.addEventListener('touchstart',e=>{e.preventDefault();if(e.targetTouches.length===1)baja(i)},{passive:false});
+  for(const f of ['touchend','touchcancel'])b.addEventListener(f,e=>{e.preventDefault();if(!e.targetTouches.length)sube(i)},{passive:false});
+  b.addEventListener('mousedown',e=>{if(e.button===0){raton=i;baja(i)}});
+  b.addEventListener('contextmenu',e=>e.preventDefault());
+  b.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')){e.preventDefault();if(!e.repeat)baja(i)}});
+  b.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')sube(i)});
+  b.addEventListener('blur',()=>sube(i));
+}
+window.addEventListener('mouseup',()=>{if(raton>=0){sube(raton);raton=-1}});
+// Al salir de la página no queda nada activo
+document.addEventListener('visibilitychange',()=>{if(document.hidden)sueltaTodos()});
+window.addEventListener('pagehide',sueltaTodos);
+ponModo(modo);
+pagina();
+}
+</script>
+</body>
+</html>
